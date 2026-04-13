@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ZENTRIX TECH — Status Views</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --glass:rgba(255,255,255,0.05);
+  --glass-border:rgba(255,255,255,0.10);
+  --glass-hover:rgba(255,255,255,0.08);
+  --accent:#6366f1;
+  --accent2:#8b5cf6;
+  --wa:#25d366;
+  --wa2:#128c7e;
+  --text:#f1f5f9;
+  --text2:#94a3b8;
+  --text3:#475569;
+  --glow:rgba(99,102,241,0.4);
+}
+
+html{height:100%;}
+body{
+  min-height:100vh;
+  background:#020617;
+  color:var(--text);
+  font-family:'Sora',sans-serif;
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* ── ANIMATED BG ── */
+.bg-canvas{position:fixed;inset:0;z-index:0;overflow:hidden;}
+.bg-orb{
+  position:absolute;border-radius:50%;
+  filter:blur(80px);opacity:0.35;
+  animation:drift 18s ease-in-out infinite alternate;
+}
+.bg-orb.o1{width:600px;height:600px;background:radial-gradient(circle,#6366f1,transparent 70%);top:-200px;left:-150px;animation-delay:0s;}
+.bg-orb.o2{width:500px;height:500px;background:radial-gradient(circle,#8b5cf6,transparent 70%);bottom:-150px;right:-100px;animation-delay:-6s;}
+.bg-orb.o3{width:350px;height:350px;background:radial-gradient(circle,#06b6d4,transparent 70%);top:40%;left:55%;animation-delay:-12s;opacity:0.2;}
+@keyframes drift{
+  0%{transform:translate(0,0) scale(1);}
+  100%{transform:translate(40px,30px) scale(1.08);}
+}
+
+/* grid overlay */
+.bg-grid{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,#000 50%,transparent 100%);
+}
+
+/* noise grain */
+body::after{
+  content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:0.4;
+}
+
+/* ── HEADER ── */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:16px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.header-glass{
+  position:absolute;inset:0;
+  background:rgba(2,6,23,0.6);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(255,255,255,0.06);
+}
+.header-inner{position:relative;z-index:1;width:100%;display:flex;align-items:center;justify-content:space-between;}
+
+/* MENU BUTTON - top left */
+.menu-btn{
+  width:40px;height:40px;border-radius:12px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(12px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  cursor:pointer;transition:all .25s;
+  position:relative;z-index:200;
+}
+.menu-btn:hover{background:var(--glass-hover);border-color:rgba(99,102,241,0.4);box-shadow:0 0 20px rgba(99,102,241,0.2);}
+.menu-btn-bar{width:16px;height:1.5px;background:var(--text);border-radius:2px;transition:.3s;}
+
+/* SLIDE MENU */
+.menu-overlay{
+  position:fixed;inset:0;z-index:150;
+  background:rgba(0,0,0,0);
+  backdrop-filter:blur(0px);
+  pointer-events:none;transition:.3s;
+}
+.menu-overlay.open{background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);pointer-events:all;}
+.slide-menu{
+  position:fixed;top:0;left:-300px;width:280px;height:100vh;z-index:160;
+  background:rgba(10,12,30,0.95);
+  backdrop-filter:blur(40px);
+  border-right:1px solid rgba(255,255,255,0.08);
+  transition:.35s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+  box-shadow:20px 0 60px rgba(0,0,0,0.5);
+}
+.slide-menu.open{left:0;}
+.sm-head{
+  padding:24px 20px 20px;
+  border-bottom:1px solid rgba(255,255,255,0.06);
+}
+.sm-logo{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:4px;
+  background:linear-gradient(90deg,#6366f1,#8b5cf6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:3px;}
+.sm-sub{font-size:10px;color:var(--text3);letter-spacing:2px;}
+.sm-section{padding:12px 0;}
+.sm-label{font-size:9px;letter-spacing:3px;color:var(--text3);padding:6px 20px;font-weight:600;}
+.sm-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 20px;cursor:pointer;transition:.2s;
+  border-left:2px solid transparent;
+  font-size:13px;color:var(--text2);font-weight:500;
+}
+.sm-item:hover{background:rgba(99,102,241,0.08);border-left-color:var(--accent);color:var(--text);}
+.sm-item svg{width:15px;height:15px;opacity:.7;}
+
+/* admin gate in menu */
+.sm-gate{
+  margin-top:auto;padding:20px;
+  border-top:1px solid rgba(255,255,255,0.06);
+}
+.sm-gate-label{font-size:9px;letter-spacing:3px;color:var(--text3);margin-bottom:10px;font-weight:600;}
+.sm-input{
+  width:100%;padding:10px 14px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px;color:var(--text);
+  font-family:'Space Mono',monospace;font-size:12px;
+  letter-spacing:2px;outline:none;transition:.25s;margin-bottom:8px;
+}
+.sm-input:focus{border-color:rgba(99,102,241,0.5);box-shadow:0 0 0 3px rgba(99,102,241,0.12);}
+.sm-input::placeholder{font-family:'Sora',sans-serif;letter-spacing:.3px;color:var(--text3);font-size:12px;}
+.sm-login-btn{
+  width:100%;padding:10px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  font-family:'Sora',sans-serif;font-size:12px;font-weight:600;
+  color:#fff;cursor:pointer;transition:.2s;letter-spacing:.3px;
+}
+.sm-login-btn:hover{opacity:.85;transform:translateY(-1px);}
+.sm-err{font-size:11px;color:#f87171;text-align:center;margin-top:6px;display:none;}
+
+/* BRAND CENTER */
+.header-brand{
+  position:absolute;left:50%;transform:translateX(-50%);
+  text-align:center;
+}
+.brand-name{
+  font-family:'Space Mono',monospace;font-size:11px;font-weight:700;
+  letter-spacing:4px;
+  background:linear-gradient(90deg,#a5b4fc,#c4b5fd);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.brand-tag{font-size:9px;color:var(--text3);letter-spacing:3px;margin-top:2px;}
+
+/* LIVE PILL */
+.live-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:100px;
+  background:rgba(34,197,94,0.08);
+  border:1px solid rgba(34,197,94,0.2);
+  font-size:10px;color:#4ade80;letter-spacing:1px;font-weight:600;
+}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;
+  animation:pulse-dot 2s infinite;box-shadow:0 0 6px #4ade80;}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.8);}}
+
+/* ── MAIN ── */
+main{
+  position:relative;z-index:2;
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:100px 20px 60px;
+}
+
+/* HERO */
+.hero{
+  text-align:center;max-width:560px;
+  margin-bottom:48px;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 16px;border-radius:100px;
+  background:rgba(99,102,241,0.1);
+  border:1px solid rgba(99,102,241,0.25);
+  font-size:10px;letter-spacing:3px;color:#a5b4fc;
+  margin-bottom:24px;font-weight:600;
+  animation:fadeUp .6s ease both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+.hero h1{
+  font-family:'Sora',sans-serif;
+  font-size:clamp(28px,6vw,52px);
+  font-weight:800;line-height:1.1;
+  color:#fff;margin-bottom:16px;
+  animation:fadeUp .6s .08s ease both;
+  letter-spacing:-1px;
+}
+.hero h1 .grad{
+  background:linear-gradient(135deg,#a5b4fc 0%,#c4b5fd 40%,#67e8f9 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-p{
+  font-size:15px;color:var(--text2);line-height:1.7;
+  max-width:400px;margin:0 auto;
+  animation:fadeUp .6s .15s ease both;
+  font-weight:400;
+}
+
+/* CHANNEL PILL */
+.channel-pill{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:10px 18px;border-radius:100px;
+  background:rgba(37,211,102,0.07);
+  border:1px solid rgba(37,211,102,0.2);
+  text-decoration:none;transition:.25s;
+  margin-bottom:40px;
+  animation:fadeUp .6s .22s ease both;
+}
+.channel-pill:hover{background:rgba(37,211,102,0.14);border-color:rgba(37,211,102,0.4);transform:translateY(-2px);}
+.cp-icon{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--wa),var(--wa2));
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.cp-text{text-align:left;}
+.cp-label{font-size:9px;letter-spacing:2px;color:rgba(74,222,128,.6);font-weight:600;}
+.cp-name{font-size:12px;font-weight:600;color:#4ade80;}
+.cp-arrow{color:rgba(74,222,128,.4);}
+
+/* GLASS CARD */
+.glass-card{
+  width:100%;max-width:460px;
+  background:rgba(255,255,255,0.04);
+  backdrop-filter:blur(40px);
+  border:1px solid rgba(255,255,255,0.10);
+  border-radius:24px;
+  padding:36px;
+  position:relative;overflow:hidden;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 32px 80px rgba(0,0,0,0.4),
+    0 0 60px rgba(99,102,241,0.06);
+  animation:fadeUp .6s .28s ease both;
+}
+.glass-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(165,180,252,0.4),rgba(196,181,253,0.4),transparent);
+}
+.glass-card::after{
+  content:'';position:absolute;
+  top:-80px;right:-80px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(99,102,241,0.08),transparent 70%);
+  pointer-events:none;
+}
+
+.card-title{font-size:17px;font-weight:700;color:#fff;margin-bottom:4px;letter-spacing:-.3px;}
+.card-sub{font-size:13px;color:var(--text2);margin-bottom:28px;font-weight:400;}
+
+.f-row{display:flex;gap:12px;}
+.f-group{flex:1;margin-bottom:18px;}
+.f-group label{
+  display:block;font-size:9px;letter-spacing:2px;
+  color:var(--text3);font-weight:600;margin-bottom:8px;
+}
+.f-group input{
+  width:100%;padding:13px 16px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.09);
+  border-radius:12px;color:var(--text);
+  font-family:'Sora',sans-serif;font-size:14px;
+  font-weight:500;outline:none;transition:.25s;
+  backdrop-filter:blur(8px);
+}
+.f-group input:focus{
+  border-color:rgba(99,102,241,0.5);
+  background:rgba(99,102,241,0.06);
+  box-shadow:0 0 0 4px rgba(99,102,241,0.08);
+}
+.f-group input::placeholder{color:var(--text3);font-weight:400;}
+
+.phone-wrap{display:flex;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.09);transition:.25s;}
+.phone-wrap:focus-within{border-color:rgba(99,102,241,0.5);box-shadow:0 0 0 4px rgba(99,102,241,0.08);}
+.phone-pre{
+  display:flex;align-items:center;gap:6px;
+  padding:13px 14px;
+  background:rgba(37,211,102,0.08);
+  border-right:1px solid rgba(255,255,255,0.08);
+  font-size:11px;color:var(--wa);font-weight:600;white-space:nowrap;
+  flex-shrink:0;
+}
+.phone-wrap input{
+  flex:1;padding:13px 14px;
+  background:rgba(255,255,255,0.04);
+  border:none;color:var(--text);
+  font-family:'Sora',sans-serif;font-size:14px;
+  outline:none;border-radius:0;
+}
+.phone-wrap input::placeholder{color:var(--text3);}
+
+.hint{font-size:10px;color:var(--text3);margin:-10px 0 18px;letter-spacing:.2px;}
+
+/* SUBMIT BTN */
+.submit-btn{
+  width:100%;padding:15px;border:none;border-radius:14px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  font-family:'Sora',sans-serif;font-size:14px;font-weight:700;
+  color:#fff;cursor:pointer;transition:.3s;
+  position:relative;overflow:hidden;
+  letter-spacing:.3px;
+  box-shadow:0 8px 32px rgba(99,102,241,0.3);
+}
+.submit-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);
+  opacity:0;transition:.3s;
+}
+.submit-btn:hover::before{opacity:1;}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(99,102,241,0.45);}
+.submit-btn:active{transform:translateY(0);}
+.submit-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
+.submit-btn span{position:relative;z-index:1;}
+
+/* ── FOLLOW OVERLAY ── */
+.follow-overlay{
+  position:fixed;inset:0;z-index:900;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .4s;
+}
+.follow-overlay.show{opacity:1;pointer-events:all;}
+.follow-bg{
+  position:absolute;inset:0;
+  background:rgba(2,6,23,0.88);
+  backdrop-filter:blur(24px);
+}
+.follow-card{
+  position:relative;z-index:1;
+  width:90%;max-width:360px;
+  background:rgba(255,255,255,0.06);
+  backdrop-filter:blur(60px);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:28px;
+  padding:40px 32px;
+  text-align:center;
+  box-shadow:0 40px 100px rgba(0,0,0,0.6),0 0 80px rgba(99,102,241,0.1);
+  transform:scale(.88) translateY(20px);
+  transition:transform .45s cubic-bezier(.34,1.4,.64,1);
+}
+.follow-overlay.show .follow-card{transform:scale(1) translateY(0);}
+.follow-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(165,180,252,.5),transparent);
+  border-radius:28px 28px 0 0;
+}
+
+/* animated rings */
+.rings{
+  position:relative;width:90px;height:90px;margin:0 auto 24px;
+  display:flex;align-items:center;justify-content:center;
+}
+.ring{
+  position:absolute;border-radius:50%;border:1px solid rgba(99,102,241,0.3);
+  animation:expandRing 2s ease-out infinite;
+}
+.ring:nth-child(1){width:90px;height:90px;animation-delay:0s;}
+.ring:nth-child(2){width:90px;height:90px;animation-delay:.5s;}
+.ring:nth-child(3){width:90px;height:90px;animation-delay:1s;}
+@keyframes expandRing{
+  0%{transform:scale(.6);opacity:.8;border-color:rgba(99,102,241,0.6);}
+  100%{transform:scale(1.6);opacity:0;border-color:rgba(99,102,241,0);}
+}
+.rings-inner{
+  position:relative;z-index:1;
+  width:60px;height:60px;border-radius:50%;
+  background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(139,92,246,0.2));
+  border:1px solid rgba(99,102,241,0.3);
+  display:flex;align-items:center;justify-content:center;
+}
+.check-anim{
+  animation:checkPop .5s .2s cubic-bezier(.34,1.6,.64,1) both;
+}
+@keyframes checkPop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+.follow-title{font-size:20px;font-weight:800;color:#fff;margin-bottom:6px;letter-spacing:-.3px;}
+.follow-sub{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.6;}
+.follow-divider{height:1px;background:rgba(255,255,255,0.07);margin-bottom:20px;}
+.follow-label{font-size:9px;letter-spacing:3px;color:var(--text3);margin-bottom:14px;font-weight:600;}
+
+/* WA FOLLOW BUTTON */
+.follow-wa-btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:15px;border-radius:14px;
+  background:linear-gradient(135deg,#25d366,#128c7e);
+  border:none;text-decoration:none;
+  font-family:'Sora',sans-serif;font-size:14px;font-weight:700;color:#fff;
+  cursor:pointer;transition:.3s;margin-bottom:16px;
+  box-shadow:0 8px 28px rgba(37,211,102,0.3);
+  animation:slideUp .5s .3s ease both;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.follow-wa-btn:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(37,211,102,0.45);}
+
+/* timer */
+.follow-timer-txt{font-size:11px;color:var(--text3);margin-bottom:8px;letter-spacing:.5px;}
+.follow-bar{height:2px;background:rgba(255,255,255,0.07);border-radius:100px;overflow:hidden;}
+.follow-bar-fill{
+  height:100%;width:100%;border-radius:100px;
+  background:linear-gradient(90deg,var(--accent),#67e8f9);
+  transition:width .08s linear;
+  box-shadow:0 0 8px rgba(99,102,241,0.6);
+}
+
+/* PARTICLES */
+#cvs{position:fixed;inset:0;pointer-events:none;z-index:800;}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(50px);
+  z-index:950;
+  background:rgba(15,20,40,0.95);
+  backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:12px;padding:12px 22px;
+  font-size:13px;font-weight:500;white-space:nowrap;
+  opacity:0;transition:.3s;
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+.toast.ok{border-color:rgba(74,222,128,.3);color:#4ade80;}
+.toast.err{border-color:rgba(248,113,113,.3);color:#f87171;}
+
+/* FOOTER */
+footer{
+  position:relative;z-index:2;
+  text-align:center;padding:20px;
+  font-size:10px;color:var(--text3);letter-spacing:2px;
+  border-top:1px solid rgba(255,255,255,0.04);
+}
+
+@media(max-width:480px){
+  .f-row{flex-direction:column;gap:0;}
+  .glass-card{padding:24px 20px;border-radius:20px;}
+  .follow-card{padding:32px 24px;}
+}
+</style>
+</head>
+<body>
+
+<!-- BG -->
+<div class="bg-canvas">
+  <div class="bg-orb o1"></div>
+  <div class="bg-orb o2"></div>
+  <div class="bg-orb o3"></div>
+</div>
+<div class="bg-grid"></div>
+
+<!-- PARTICLES -->
+<canvas id="cvs"></canvas>
+
+<!-- FOLLOW OVERLAY -->
+<div class="follow-overlay" id="followOverlay">
+  <div class="follow-bg"></div>
+  <div class="follow-card">
+    <div class="rings">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="rings-inner">
+        <div class="check-anim">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="follow-title">You're In! 🎉</div>
+    <div class="follow-sub">Your contact has been saved.<br/>Now follow the channel to get status views.</div>
+    <div class="follow-divider"></div>
+    <div class="follow-label">STAY UPDATED — FOLLOW NOW</div>
+    <a class="follow-wa-btn" href="https://whatsapp.com/channel/0029VbCjCq80LKZ4i4iWHq22" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+        <path d="M12.004 2C6.477 2 2 6.477 2 12c0 1.75.454 3.418 1.243 4.872L2 22l5.29-1.22A9.94 9.94 0 0 0 12.004 22C17.527 22 22 17.523 22 12S17.527 2 12.004 2zm0 18.175a8.137 8.137 0 0 1-4.153-1.136l-.298-.178-3.088.712.73-2.98-.195-.308A8.12 8.12 0 0 1 3.825 12c0-4.51 3.67-8.175 8.179-8.175 4.51 0 8.175 3.665 8.175 8.175s-3.665 8.175-8.175 8.175z"/>
+      </svg>
+      Follow Channel
+    </a>
+    <div class="follow-timer-txt" id="timerTxt">Closing in 5s</div>
+    <div class="follow-bar"><div class="follow-bar-fill" id="timerFill"></div></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MENU OVERLAY -->
+<div class="menu-overlay" id="menuOverlay" onclick="closeMenu()"></div>
+
+<!-- SLIDE MENU -->
+<div class="slide-menu" id="slideMenu">
+  <div class="sm-head">
+    <div class="sm-logo">ZENTRIX TECH</div>
+    <div class="sm-sub">STATUS VIEWS NETWORK</div>
+  </div>
+
+  <!-- user nav -->
+  <div class="sm-section" id="userNav">
+    <div class="sm-label">NAVIGATE</div>
+    <div class="sm-item" onclick="closeMenu();scrollToForm();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 5v14M5 12l7 7 7-7" stroke-linecap="round"/>
+      </svg>
+      Add My Contact
+    </div>
+    <div class="sm-item" onclick="window.open('https://whatsapp.com/channel/0029VbCjCq80LKZ4i4iWHq22','_blank');closeMenu();">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#25d366" stroke-width="1.8">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </svg>
+      Follow Channel
+    </div>
+  </div>
+
+  <!-- admin nav (hidden until logged in) -->
+  <div class="sm-section" id="adminNav" style="display:none;">
+    <div class="sm-label">ADMIN</div>
+    <div class="sm-item" onclick="closeMenu();window.location.href='admin.html';">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+      Open Admin Panel
+    </div>
+  </div>
+
+  <!-- admin gate -->
+  <div class="sm-gate" id="adminGate">
+    <div class="sm-gate-label">ADMIN ACCESS</div>
+    <input class="sm-input" type="password" id="adminIn" placeholder="Enter admin code" onkeydown="if(event.key==='Enter')tryAdmin()"/>
+    <button class="sm-login-btn" onclick="tryAdmin()">Unlock</button>
+    <div class="sm-err" id="adminErr">Incorrect code</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-glass"></div>
+  <div class="header-inner">
+    <!-- TOP LEFT MENU BUTTON -->
+    <button class="menu-btn" id="menuBtn" onclick="toggleMenu()">
+      <div class="menu-btn-bar"></div>
+      <div class="menu-btn-bar" style="width:10px;align-self:flex-start;"></div>
+      <div class="menu-btn-bar"></div>
+    </button>
+
+    <!-- CENTER BRAND -->
+    <div class="header-brand">
+      <div class="brand-name">ZENTRIX TECH</div>
+      <div class="brand-tag">STATUS VIEWS</div>
+    </div>
+
+    <!-- LIVE PILL -->
+    <div class="live-pill">
+      <div class="live-dot"></div>
+      LIVE
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+  <div class="hero">
+    <div class="hero-eyebrow">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      WHATSAPP STATUS NETWORK
+    </div>
+    <h1>Get More <span class="grad">Status Views</span><br/>Together</h1>
+    <p class="hero-p">Save your contact to our network. We all save each other and view each other's WhatsApp status — growing together.</p>
+  </div>
+
+  <!-- CHANNEL STRIP -->
+  <a class="channel-pill" href="https://whatsapp.com/channel/0029VbCjCq80LKZ4i4iWHq22" target="_blank" rel="noopener">
+    <div class="cp-icon">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="#fff">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+        <path d="M12.004 2C6.477 2 2 6.477 2 12c0 1.75.454 3.418 1.243 4.872L2 22l5.29-1.22A9.94 9.94 0 0 0 12.004 22C17.527 22 22 17.523 22 12S17.527 2 12.004 2zm0 18.175a8.137 8.137 0 0 1-4.153-1.136l-.298-.178-3.088.712.73-2.98-.195-.308A8.12 8.12 0 0 1 3.825 12c0-4.51 3.67-8.175 8.179-8.175 4.51 0 8.175 3.665 8.175 8.175s-3.665 8.175-8.175 8.175z"/>
+      </svg>
+    </div>
+    <div class="cp-text">
+      <div class="cp-label">OFFICIAL CHANNEL</div>
+      <div class="cp-name">Follow for status updates</div>
+    </div>
+    <div class="cp-arrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </div>
+  </a>
+
+  <!-- GLASS FORM CARD -->
+  <div class="glass-card" id="formCard">
+    <div class="card-title">Add Your Contact</div>
+    <div class="card-sub">Enter your name and WhatsApp number to join.</div>
+
+    <div class="f-row">
+      <div class="f-group">
+        <label>FIRST NAME</label>
+        <input type="text" id="fName" placeholder="Leo" maxlength="30"/>
+      </div>
+      <div class="f-group">
+        <label>LAST NAME</label>
+        <input type="text" id="lName" placeholder="Vallor" maxlength="30"/>
+      </div>
+    </div>
+
+    <div class="f-group">
+      <label>WHATSAPP NUMBER</label>
+      <div class="phone-wrap">
+        <div class="phone-pre">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="#25d366">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+            <path d="M12.004 2C6.477 2 2 6.477 2 12c0 1.75.454 3.418 1.243 4.872L2 22l5.29-1.22A9.94 9.94 0 0 0 12.004 22C17.527 22 22 17.523 22 12S17.527 2 12.004 2zm0 18.175a8.137 8.137 0 0 1-4.153-1.136l-.298-.178-3.088.712.73-2.98-.195-.308A8.12 8.12 0 0 1 3.825 12c0-4.51 3.67-8.175 8.179-8.175 4.51 0 8.175 3.665 8.175 8.175s-3.665 8.175-8.175 8.175z"/>
+          </svg>
+          WA
+        </div>
+        <input type="tel" id="phone" placeholder="2348012345678" maxlength="20"/>
+      </div>
+    </div>
+    <div class="hint">Include country code — e.g. 234 for Nigeria</div>
+
+    <button class="submit-btn" id="submitBtn" onclick="doSubmit()">
+      <span>Save My Contact</span>
+    </button>
+  </div>
+</main>
+
+<footer>ZENTRIX TECH · STATUS VIEWS · ALL RIGHTS RESERVED</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, set, get, onValue }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const db = getDatabase(initializeApp({
+  apiKey:"AIzaSyATunLhycOKSjiJXxMGF1vyBAQNXBu5e5E",
+  authDomain:"tavron-agent.firebaseapp.com",
+  databaseURL:"https://tavron-agent-default-rtdb.firebaseio.com",
+  projectId:"tavron-agent",
+  storageBucket:"tavron-agent.firebasestorage.app",
+  messagingSenderId:"14636700392",
+  appId:"1:14636700392:web:efe15cf5f5b5d5f54f6f5d"
+}));
+
+let contacts = [];
+let adminCode = 'ZENTRIX';
+
+/* init */
+async function init(){
+  // visitor
+  const vr = ref(db,'zentrix/visitors');
+  const vs = await get(vr);
+  await set(vr,(vs.exists()?vs.val():0)+1);
+
+  // settings
+  const ss = await get(ref(db,'zentrix/settings'));
+  if(ss.exists() && ss.val().adminCode) adminCode = ss.val().adminCode;
+
+  // contacts (for duplicate check only)
+  onValue(ref(db,'zentrix/contacts'), snap=>{
+    contacts=[];
+    if(snap.exists()) snap.forEach(c=>contacts.push({id:c.key,...c.val()}));
+  });
+}
+
+/* SUBMIT */
+window.doSubmit = async function(){
+  const fn = document.getElementById('fName').value.trim();
+  const ln = document.getElementById('lName').value.trim();
+  const ph = document.getElementById('phone').value.replace(/\D/g,'');
+  if(!fn){showToast('Enter your first name','err');return;}
+  if(ph.length<7){showToast('Enter a valid WhatsApp number','err');return;}
+  if(contacts.find(c=>c.phone===ph)){showToast('This number is already in the network','err');return;}
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled=true;
+  btn.querySelector('span').textContent='Saving…';
+
+  try{
+    await set(push(ref(db,'zentrix/contacts')),{
+      firstName:fn, lastName:ln, phone:ph,
+      displayName:(fn+' '+ln).trim(), createdAt:Date.now()
+    });
+    document.getElementById('fName').value='';
+    document.getElementById('lName').value='';
+    document.getElementById('phone').value='';
+    burst();
+    showFollow();
+  }catch(e){
+    showToast('Something went wrong. Try again.','err');
+    console.error(e);
+  }finally{
+    btn.disabled=false;
+    btn.querySelector('span').textContent='Save My Contact';
+  }
+};
+
+/* FOLLOW OVERLAY 5s */
+function showFollow(){
+  const ov = document.getElementById('followOverlay');
+  const fill = document.getElementById('timerFill');
+  const txt = document.getElementById('timerTxt');
+  ov.classList.add('show');
+  let ms=5000;
+  const t=setInterval(()=>{
+    ms-=80;
+    fill.style.width = Math.max(0,(ms/5000)*100)+'%';
+    txt.textContent = 'Closing in '+Math.ceil(ms/1000)+'s';
+    if(ms<=0){clearInterval(t);ov.classList.remove('show');}
+  },80);
+}
+
+/* PARTICLE BURST */
+function burst(){
+  const cv = document.getElementById('cvs');
+  cv.width=innerWidth; cv.height=innerHeight;
+  const ctx=cv.getContext('2d');
+  const cols=['#a5b4fc','#c4b5fd','#67e8f9','#4ade80','#fff','#f9a8d4'];
+  const ps=Array.from({length:55},()=>({
+    x:innerWidth/2, y:innerHeight*.6,
+    vx:(Math.random()-.5)*14, vy:(Math.random()-.5)*14-4,
+    r:Math.random()*3+1,
+    c:cols[Math.floor(Math.random()*cols.length)],
+    a:1, d:Math.random()*.018+.012
+  }));
+  (function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    let alive=false;
+    ps.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.vy+=.15; p.a-=p.d;
+      if(p.a>0){alive=true;ctx.globalAlpha=p.a;ctx.fillStyle=p.c;
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
+    });
+    ctx.globalAlpha=1;
+    if(alive) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ADMIN CHECK */
+window.tryAdmin = async function(){
+  const ss = await get(ref(db,'zentrix/settings'));
+  if(ss.exists() && ss.val().adminCode) adminCode = ss.val().adminCode;
+  const val = document.getElementById('adminIn').value;
+  const err = document.getElementById('adminErr');
+  if(val === adminCode){
+    document.getElementById('adminNav').style.display='block';
+    document.getElementById('adminGate').style.display='none';
+    document.getElementById('userNav').style.display='none';
+  } else {
+    err.style.display='block';
+    document.getElementById('adminIn').value='';
+    setTimeout(()=>err.style.display='none',2500);
+  }
+};
+
+/* MENU */
+window.toggleMenu = function(){
+  const m=document.getElementById('slideMenu');
+  const o=document.getElementById('menuOverlay');
+  const open=m.classList.contains('open');
+  if(open){closeMenu();}else{m.classList.add('open');o.classList.add('open');}
+};
+window.closeMenu = function(){
+  document.getElementById('slideMenu').classList.remove('open');
+  document.getElementById('menuOverlay').classList.remove('open');
+};
+window.scrollToForm = function(){
+  document.getElementById('formCard').scrollIntoView({behavior:'smooth'});
+};
+
+function showToast(msg,type){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.className='toast',3000);
+}
+
+init();
+</script>
+</body>
+</html>
